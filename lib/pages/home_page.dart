@@ -7,7 +7,7 @@ import 'package:squares/squares.dart';
 import '../widgets/sliding_segmented.dart';
 
 class HomePage extends StatefulWidget {
-  const HomePage({Key? key}) : super(key: key);
+  const HomePage({super.key});
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -28,18 +28,21 @@ class _HomePageState extends State<HomePage> {
         actions: [
           IconButton(
             icon: const Icon(Icons.add_link_rounded),
+            tooltip: 'Join a nearby game',
             onPressed: () {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (context) => const JoiningPage(),
+                  builder: (context) => JoiningPage(
+                    boardColor: boardColor,
+                  ),
                 ),
               );
             },
           ),
         ],
       ),
-      backgroundColor: Theme.of(context).colorScheme.background,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       body: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -117,11 +120,12 @@ class _HomePageState extends State<HomePage> {
                           builder: (context) => GamePage(
                             boardColor: boardColor,
                             pieceColor: pieceColor,
+                            difficulty: difficulty,
                           ),
                         ),
                       );
                     },
-                    child: const Text('Start Game'),
+                    child: const Text('Play Computer'),
                   ),
                 ),
                 Padding(

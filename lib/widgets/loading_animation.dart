@@ -8,14 +8,14 @@ class ColorLoader extends StatefulWidget {
   const ColorLoader({super.key, this.radius = 30.0, this.dotRadius = 3.0});
 
   @override
-  _ColorLoaderState createState() => _ColorLoaderState();
+  State<ColorLoader> createState() => _ColorLoaderState();
 }
 
 class _ColorLoaderState extends State<ColorLoader>
     with SingleTickerProviderStateMixin {
-  late Animation<double> animation_rotation;
-  late Animation<double> animation_radius_in;
-  late Animation<double> animation_radius_out;
+  late Animation<double> animationRotation;
+  late Animation<double> animationRadiusIn;
+  late Animation<double> animationRadiusOut;
   late AnimationController controller;
 
   late double radius;
@@ -28,29 +28,27 @@ class _ColorLoaderState extends State<ColorLoader>
     radius = widget.radius;
     dotRadius = widget.dotRadius;
 
-    print(dotRadius);
-
     controller = AnimationController(
         lowerBound: 0.0,
         upperBound: 1.0,
         duration: const Duration(milliseconds: 3000),
         vsync: this);
 
-    animation_rotation = Tween(begin: 0.0, end: 1.0).animate(
+    animationRotation = Tween(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
         parent: controller,
         curve: const Interval(0.0, 1.0, curve: Curves.linear),
       ),
     );
 
-    animation_radius_in = Tween(begin: 1.0, end: 0.0).animate(
+    animationRadiusIn = Tween(begin: 1.0, end: 0.0).animate(
       CurvedAnimation(
         parent: controller,
         curve: const Interval(0.75, 1.0, curve: Curves.elasticIn),
       ),
     );
 
-    animation_radius_out = Tween(begin: 0.0, end: 1.0).animate(
+    animationRadiusOut = Tween(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
         parent: controller,
         curve: const Interval(0.0, 0.25, curve: Curves.elasticOut),
@@ -60,15 +58,11 @@ class _ColorLoaderState extends State<ColorLoader>
     controller.addListener(() {
       setState(() {
         if (controller.value >= 0.75 && controller.value <= 1.0) {
-          radius = widget.radius * animation_radius_in.value;
+          radius = widget.radius * animationRadiusIn.value;
         } else if (controller.value >= 0.0 && controller.value <= 0.25) {
-          radius = widget.radius * animation_radius_out.value;
+          radius = widget.radius * animationRadiusOut.value;
         }
       });
-    });
-
-    controller.addStatusListener((status) {
-      if (status == AnimationStatus.completed) {}
     });
 
     controller.repeat();
@@ -82,8 +76,7 @@ class _ColorLoaderState extends State<ColorLoader>
       //color: Colors.black12,
       child: Center(
         child: RotationTransition(
-
-          turns: animation_rotation,
+          turns: animationRotation,
           child: Center(
             child: Stack(
               children: <Widget>[

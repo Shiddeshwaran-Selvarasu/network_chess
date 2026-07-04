@@ -1,21 +1,23 @@
-import 'dart:async';
-import 'dart:math';
-
 import 'package:flutter/material.dart';
+import 'package:network_chess/engine/chess_ai.dart';
 import 'package:network_chess/widgets/loading_animation.dart';
 import 'package:square_bishop/square_bishop.dart';
 import 'package:squares/squares.dart';
 import 'package:bishop/bishop.dart' as bishop;
 
+/// Play against the computer. The engine strength is set by [difficulty]
+/// (see [Difficulty]) and the search runs off the UI thread.
 class GamePage extends StatefulWidget {
   const GamePage({
-    Key? key,
+    super.key,
     required this.boardColor,
     required this.pieceColor,
-  }) : super(key: key);
+    this.difficulty = Difficulty.easy,
+  });
 
   final int boardColor;
   final int pieceColor;
+  final int difficulty;
 
   @override
   State<GamePage> createState() => _GamePageState();
@@ -26,7 +28,7 @@ class _GamePageState extends State<GamePage> {
   late SquaresState state;
   bool aiThinking = false;
   bool flipBoard = false;
-  int moveCount = 0;
+  bool _gameOverShown = false;
 
   List<BoardTheme> boards = [
     BoardTheme.brown,
@@ -35,31 +37,34 @@ class _GamePageState extends State<GamePage> {
     BoardTheme.pink,
   ];
 
+  static const List<String> _difficultyNames = ['Easy', 'Medium', 'Hard'];
+
   @override
   void initState() {
-    if (widget.pieceColor == Squares.black) {
-      aiMove();
-    }
-    _resetGame(false);
     super.initState();
+    _resetGame(false);
+    // If the player chose black, the computer (white) moves first.
+    if (widget.pieceColor == Squares.black) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => aiMove());
+    }
   }
 
   void _resetGame([bool ss = true]) {
     game = bishop.Game(variant: bishop.Variant.standard());
     state = game.squaresState(widget.pieceColor);
+    _gameOverShown = false;
     if (ss) setState(() {});
   }
 
-  void _flipBoard() => setState(() => flipBoard = !flipBoard);
-
   void _onMove(Move move) async {
-    moveCount = 0;
+    if (aiThinking) return;
     bool result = game.makeSquaresMove(move);
     if (result) {
       setState(() => state = game.squaresState(widget.pieceColor));
     }
     if (game.gameOver) {
-      print('game Over');
+      _showGameOver();
+      return;
     }
     if (state.state == PlayState.theirTurn && !aiThinking) {
       await aiMove();
@@ -67,14 +72,64 @@ class _GamePageState extends State<GamePage> {
   }
 
   Future<void> aiMove() async {
-    moveCount++;
+    if (game.gameOver || !mounted) return;
     setState(() => aiThinking = true);
-    await Future.delayed(Duration(milliseconds: Random().nextInt(4750) + 1000));
-    game.makeRandomMove();
+    String? alg;
+    try {
+      alg = await computeAiMove(game.fen, widget.difficulty);
+    } catch (_) {
+      alg = null;
+    }
+    if (!mounted) return;
+    if (alg != null) {
+      final move = game.getMove(alg);
+      if (move != null) game.makeMove(move);
+    }
     setState(() {
       aiThinking = false;
       state = game.squaresState(widget.pieceColor);
     });
+    if (game.gameOver) _showGameOver();
+  }
+
+  void _showGameOver() {
+    if (_gameOverShown || !mounted) return;
+    _gameOverShown = true;
+    String title;
+    String body;
+    if (game.checkmate) {
+      final playerLost = game.turn == widget.pieceColor;
+      title = playerLost ? 'You lost' : 'You won!';
+      body = 'Checkmate.';
+    } else {
+      title = 'Draw';
+      body = 'The game ended in a draw.';
+    }
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        title: Text(title),
+        content: Text(body),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(dialogContext);
+              Navigator.pop(context);
+            },
+            child: const Text('Leave'),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.pop(dialogContext);
+              _resetGame();
+              if (widget.pieceColor == Squares.black) aiMove();
+            },
+            child: const Text('Play again'),
+          ),
+        ],
+      ),
+    );
   }
 
   showAlert(var context) {
@@ -82,7 +137,7 @@ class _GamePageState extends State<GamePage> {
       context: context,
       builder: (context) {
         return AlertDialog(
-          backgroundColor: Theme.of(context).colorScheme.background,
+          backgroundColor: Theme.of(context).colorScheme.surface,
           title: Row(
             children: const [
               Icon(
@@ -155,11 +210,11 @@ class _GamePageState extends State<GamePage> {
             showAlert(context);
           },
         ),
-        title: const Text('AI Chess'),
+        title: Text('AI Chess (${_difficultyNames[widget.difficulty]})'),
         centerTitle: true,
         backgroundColor: Theme.of(context).colorScheme.primaryContainer,
       ),
-      backgroundColor: Theme.of(context).colorScheme.background,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       body: Column(
         mainAxisAlignment: MainAxisAlignment.start,
         children: [
@@ -205,8 +260,8 @@ class _GamePageState extends State<GamePage> {
                     ),
                     promotionBehaviour: PromotionBehaviour.autoPremove,
                     animatePieces: true,
-                    animationDuration: const Duration(milliseconds: 1000),
-                    animationCurve: Curves.linear,
+                    animationDuration: const Duration(milliseconds: 250),
+                    animationCurve: Curves.easeInOut,
                   ),
                 ),
               ),
@@ -216,7 +271,7 @@ class _GamePageState extends State<GamePage> {
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () {
-          if (!aiThinking) {
+          if (!aiThinking && game.canUndo) {
             setState(() {
               game.undo();
               game.undo();

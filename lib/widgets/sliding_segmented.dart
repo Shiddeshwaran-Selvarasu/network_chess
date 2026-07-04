@@ -1,7 +1,12 @@
 import 'package:flutter/cupertino.dart';
 
 class SlidingSegmentedControl extends StatefulWidget {
-  const SlidingSegmentedControl({Key? key,required this.tabs,required this.selectIndex,required this.onValueChanged}) : super(key: key);
+  const SlidingSegmentedControl({
+    super.key,
+    required this.tabs,
+    required this.selectIndex,
+    required this.onValueChanged,
+  });
 
   final Map<int, Widget> tabs;
   final int selectIndex;
