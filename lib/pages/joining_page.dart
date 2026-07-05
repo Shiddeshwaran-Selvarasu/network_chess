@@ -1,15 +1,16 @@
 import 'dart:async';
-import 'dart:io';
-import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:squares/squares.dart';
 
 import '../network/game_connection.dart';
 import '../network/lan.dart';
 import '../network/nearby.dart';
 import '../network/protocol.dart';
-import '../widgets/loading_animation.dart';
+import '../state/app_settings.dart';
+import '../theme/starchart_theme.dart';
+import '../widgets/game_widgets.dart';
 import '../widgets/sliding_segmented.dart';
 import 'multiplayer_game_page.dart';
 
@@ -47,12 +48,7 @@ class _JoiningPageState extends State<JoiningPage> {
   @override
   void initState() {
     super.initState();
-    final suffix = Random().nextInt(900) + 100;
-    String name = 'Player$suffix';
-    try {
-      if (Platform.localHostname.isNotEmpty) name = Platform.localHostname;
-    } catch (_) {}
-    _playerName = name;
+    _playerName = context.read<AppSettings>().profileName;
     _startScanning();
   }
 
@@ -149,8 +145,10 @@ class _JoiningPageState extends State<JoiningPage> {
     await _nearbySession?.connect(host);
   }
 
-  /// Waits for the host's `start` message, then opens the board.
+  /// Introduces ourselves, waits for the host's `start`, then opens the
+  /// board with the host's clock settings.
   void _onConnected(GameConnection connection) {
+    connection.send(NetMessage.hello(name: _playerName));
     late StreamSubscription<NetMessage> sub;
     final timeout = Timer(const Duration(seconds: 10), () {
       sub.cancel();
@@ -170,6 +168,8 @@ class _JoiningPageState extends State<JoiningPage> {
       final playerColor = (hostColor is int && hostColor == Squares.white)
           ? Squares.black
           : Squares.white;
+      final timerMin = msg.data['timerMin'];
+      final hostName = msg.data['name'];
       if (!mounted) {
         connection.close();
         return;
@@ -181,6 +181,8 @@ class _JoiningPageState extends State<JoiningPage> {
             connection: connection,
             playerColor: playerColor,
             boardColor: widget.boardColor,
+            timerMin: timerMin is int ? timerMin : 0,
+            opponentName: hostName is String ? hostName : '',
           ),
         ),
       );
@@ -197,76 +199,70 @@ class _JoiningPageState extends State<JoiningPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => Navigator.pop(context),
+    return StarBackdrop(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back_ios_new, size: 18),
+            onPressed: () => Navigator.pop(context),
+          ),
+          title: const Text('Join Game'),
         ),
-        title: const Text('Join Game'),
-        centerTitle: true,
-        backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+        body: SafeArea(
+          child: _connecting ? _buildConnecting(context) : _buildSearch(context),
+        ),
       ),
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      body: _connecting
-          ? Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: const [
-                  ColorLoader(dotRadius: 10, radius: 25),
-                  SizedBox(height: 40),
-                  Text('Connecting…'),
-                ],
-              ),
-            )
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (_bluetoothAvailable) ...[
-                  const SizedBox(height: 10),
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 20),
-                    child: Text('Search over:'),
-                  ),
-                  SlidingSegmentedControl(
-                    tabs: const {
-                      _modeWifi: Text('Wi-Fi'),
-                      _modeBluetooth: Text('Bluetooth'),
-                    },
-                    selectIndex: _mode,
-                    onValueChanged: (i) => _switchMode(i ?? _modeWifi),
-                  ),
-                ],
-                Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Row(
-                    children: [
-                      const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      ),
-                      const SizedBox(width: 15),
-                      Text(
-                        _mode == _modeWifi
-                            ? 'Searching on your Wi-Fi network…'
-                            : 'Searching over Bluetooth…',
-                      ),
-                    ],
-                  ),
+    );
+  }
+
+  Widget _buildConnecting(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: const [
+          CosmicLoader(size: 64),
+          SizedBox(height: 28),
+          Text('Connecting…'),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSearch(BuildContext context) {
+    final sc = StarChart.of(context);
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 560),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (_bluetoothAvailable) ...[
+              const SizedBox(height: 16),
+              Center(
+                child: SlidingSegmentedControl(
+                  tabs: const {
+                    _modeWifi: Text('Wi-Fi (LAN)'),
+                    _modeBluetooth: Text('Bluetooth'),
+                  },
+                  selectIndex: _mode,
+                  onValueChanged: (i) => _switchMode(i ?? _modeWifi),
                 ),
-                if (_error != null)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: Text(
-                      _error!,
-                      style:
-                          TextStyle(color: Theme.of(context).colorScheme.error),
-                    ),
-                  ),
-                Expanded(child: _buildHostList()),
-              ],
-            ),
+              ),
+            ],
+            if (_error != null)
+              Padding(
+                padding: const EdgeInsets.all(20),
+                child: Text(
+                  _error!,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: sc.error),
+                ),
+              ),
+            Expanded(child: _buildHostList()),
+          ],
+        ),
+      ),
     );
   }
 
@@ -274,21 +270,37 @@ class _JoiningPageState extends State<JoiningPage> {
     final bool isWifi = _mode == _modeWifi;
     final int count = isWifi ? _lanHosts.length : _nearbyHosts.length;
     if (count == 0) {
+      // Centered loader while searching, mirroring the host page.
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(20),
-          child: Text(
-            isWifi
-                ? 'No games found yet.\nAsk your friend to tap '
-                    '"Host Game" on the same network.'
-                : 'No games found yet.\nAsk your friend to tap '
-                    '"Host Game" with Bluetooth selected.',
-            textAlign: TextAlign.center,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const CosmicLoader(size: 64),
+              const SizedBox(height: 22),
+              Text(
+                'Searching for hosts nearby…',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                isWifi
+                    ? 'Ask your friend to tap "Host Game" on the '
+                        'same network or hotspot.'
+                    : 'Ask your friend to tap "Host Game" with '
+                        'Bluetooth selected.',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
           ),
         ),
       );
     }
     return ListView.builder(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       itemCount: count,
       itemBuilder: (context, index) {
         final String name =
@@ -296,11 +308,10 @@ class _JoiningPageState extends State<JoiningPage> {
         final String subtitle = isWifi
             ? _lanHosts[index].address.address
             : 'Bluetooth / Nearby';
-        return ListTile(
-          leading: const Icon(Icons.person),
-          title: Text(name),
-          subtitle: Text(subtitle),
-          trailing: const Icon(Icons.play_arrow_rounded),
+        // Simple chevron rows per the design recording — no card chrome.
+        final sc = StarChart.of(context);
+        return InkWell(
+          borderRadius: BorderRadius.circular(12),
           onTap: () {
             if (isWifi) {
               _joinLanHost(_lanHosts[index]);
@@ -308,6 +319,54 @@ class _JoiningPageState extends State<JoiningPage> {
               _joinNearbyHost(_nearbyHosts[index]);
             }
           },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 9),
+            child: Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(11),
+                    color: sc.overlay,
+                    border: Border.all(color: sc.border),
+                  ),
+                  child: Icon(Icons.person_outline,
+                      size: 19, color: sc.nebula),
+                ),
+                const SizedBox(width: 13),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        name,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: 'Space Grotesk',
+                          fontWeight: FontWeight.w600,
+                          fontSize: 15,
+                          color: sc.text,
+                        ),
+                      ),
+                      Text(
+                        subtitle,
+                        style: TextStyle(
+                          fontFamily: 'Space Mono',
+                          fontSize: 11.5,
+                          color: sc.text3,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Text(
+                  '›',
+                  style: TextStyle(fontSize: 20, color: sc.text3),
+                ),
+              ],
+            ),
+          ),
         );
       },
     );

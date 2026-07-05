@@ -3,6 +3,22 @@
 A fully offline chess app. Play against the computer, or against a friend
 nearby over **Wi-Fi (LAN)** or **Bluetooth** — no internet or account needed.
 
+Styled with the **StarChart** design system (space theme): deep-space
+gradients, nebula-purple interactive elements, star-yellow CTAs, pill
+buttons with glows, and the Space Grotesk / DM Sans / Space Mono type
+stack (bundled in `assets/fonts`, so the app stays offline). Design tokens
+live in `lib/theme/starchart_theme.dart`; board themes (Nebula, Cosmic,
+Starlight, Aurora) and piece sets (Classic, Outline, Neo, Merida) in
+`lib/widgets/game_board.dart`. Dark is the default; Light/System are in
+Settings.
+
+App flow (per the design): splash → home (Play with Bot / Host / Join /
+Online-coming-soon tiles + profile bar) → per-mode setup screens. Games
+show a move-history strip, captured material with advantage, and — in
+multiplayer — optional per-player clocks (None/5/10/15 min, chosen by the
+host, lose-on-time). Profile (name + avatar), app theme, board theme and
+piece set live in Settings (`lib/state/app_settings.dart`).
+
 ## Features
 
 - **Play vs computer** with three difficulty levels (Easy / Medium / Hard),

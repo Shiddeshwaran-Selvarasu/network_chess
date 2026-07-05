@@ -131,6 +131,7 @@ class NearbyHostSession {
         onConnectionResult: (String id, Status status) {
           if (status == Status.CONNECTED && _connection != null && !_stopped) {
             Nearby().stopAdvertising();
+            _connection!.beginHeartbeat();
             onClientConnected(_connection!);
           } else if (status != Status.CONNECTED) {
             _connection = null;
@@ -220,6 +221,7 @@ class NearbyJoinSession {
         onConnectionResult: (String id, Status status) {
           if (status == Status.CONNECTED && _connection != null) {
             Nearby().stopDiscovery();
+            _connection!.beginHeartbeat();
             onConnected(_connection!);
           } else {
             _connection = null;

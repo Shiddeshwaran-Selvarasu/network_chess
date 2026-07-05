@@ -1,6 +1,11 @@
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 
-class SlidingSegmentedControl extends StatefulWidget {
+/// A Material 3 segmented control.
+///
+/// Keeps the original widget's API (a map of value → label, the selected
+/// value, and a change callback) but renders with [SegmentedButton] so it
+/// matches the app's Material 3 design on every platform.
+class SlidingSegmentedControl extends StatelessWidget {
   const SlidingSegmentedControl({
     super.key,
     required this.tabs,
@@ -13,28 +18,18 @@ class SlidingSegmentedControl extends StatefulWidget {
   final Function(int?) onValueChanged;
 
   @override
-  State<SlidingSegmentedControl> createState() => _SlidingSegmentedControlState();
-}
-
-class _SlidingSegmentedControlState extends State<SlidingSegmentedControl> {
-  int segmentedControlGroupValue = 0;
-
-  @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.all(10),
-      child: Center(
-        child: SizedBox(
-          width: MediaQuery.of(context).size.width*0.9,
-          child: CupertinoSlidingSegmentedControl(
-            padding: const EdgeInsets.symmetric(horizontal: 15,vertical: 10),
-            groupValue: widget.selectIndex,
-            children: widget.tabs,
-            onValueChanged: widget.onValueChanged,
-          ),
-        ),
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: SegmentedButton<int>(
+        segments: [
+          for (final entry in tabs.entries)
+            ButtonSegment<int>(value: entry.key, label: entry.value),
+        ],
+        selected: {selectIndex},
+        showSelectedIcon: false,
+        onSelectionChanged: (selection) => onValueChanged(selection.first),
       ),
     );
   }
 }
-

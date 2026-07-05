@@ -68,12 +68,23 @@ class _ColorLoaderState extends State<ColorLoader>
     controller.repeat();
   }
 
+  // StarChart palette: nebula, star, info, success.
+  static const List<Color> _dotColors = [
+    Color(0xFF9C86F0),
+    Color(0xFFF5C518),
+    Color(0xFF60A5FA),
+    Color(0xFF4ADE80),
+    Color(0xFF9C86F0),
+    Color(0xFFF5C518),
+    Color(0xFF60A5FA),
+    Color(0xFF4ADE80),
+  ];
+
   @override
   Widget build(BuildContext context) {
     return SizedBox(
       width: 100.0,
       height: 100.0,
-      //color: Colors.black12,
       child: Center(
         child: RotationTransition(
           turns: animationRotation,
@@ -84,7 +95,7 @@ class _ColorLoaderState extends State<ColorLoader>
                   offset: const Offset(0.0, 0.0),
                   child: Dot(
                     radius: radius,
-                    color: Colors.black12,
+                    color: const Color(0x26FFFFFF),
                   ),
                 ),
                 Transform.translate(
@@ -94,7 +105,7 @@ class _ColorLoaderState extends State<ColorLoader>
                   ),
                   child: Dot(
                     radius: dotRadius,
-                    color: Colors.amber,
+                    color: _dotColors[0],
                   ),
                 ),
                 Transform.translate(
@@ -104,7 +115,7 @@ class _ColorLoaderState extends State<ColorLoader>
                   ),
                   child: Dot(
                     radius: dotRadius,
-                    color: Colors.deepOrangeAccent,
+                    color: _dotColors[1],
                   ),
                 ),
                 Transform.translate(
@@ -114,7 +125,7 @@ class _ColorLoaderState extends State<ColorLoader>
                   ),
                   child: Dot(
                     radius: dotRadius,
-                    color: Colors.pinkAccent,
+                    color: _dotColors[2],
                   ),
                 ),
                 Transform.translate(
@@ -124,7 +135,7 @@ class _ColorLoaderState extends State<ColorLoader>
                   ),
                   child: Dot(
                     radius: dotRadius,
-                    color: Colors.purple,
+                    color: _dotColors[3],
                   ),
                 ),
                 Transform.translate(
@@ -134,7 +145,7 @@ class _ColorLoaderState extends State<ColorLoader>
                   ),
                   child: Dot(
                     radius: dotRadius,
-                    color: Colors.yellow,
+                    color: _dotColors[4],
                   ),
                 ),
                 Transform.translate(
@@ -144,7 +155,7 @@ class _ColorLoaderState extends State<ColorLoader>
                   ),
                   child: Dot(
                     radius: dotRadius,
-                    color: Colors.lightGreen,
+                    color: _dotColors[5],
                   ),
                 ),
                 Transform.translate(
@@ -154,7 +165,7 @@ class _ColorLoaderState extends State<ColorLoader>
                   ),
                   child: Dot(
                     radius: dotRadius,
-                    color: Colors.orangeAccent,
+                    color: _dotColors[6],
                   ),
                 ),
                 Transform.translate(
@@ -164,7 +175,7 @@ class _ColorLoaderState extends State<ColorLoader>
                   ),
                   child: Dot(
                     radius: dotRadius,
-                    color: Colors.blueAccent,
+                    color: _dotColors[7],
                   ),
                 ),
               ],

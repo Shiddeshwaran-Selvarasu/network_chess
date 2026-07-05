@@ -1,48 +1,36 @@
-import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-import './pages/home_page.dart';
+import 'pages/splash_page.dart';
+import 'state/app_settings.dart';
+import 'theme/starchart_theme.dart';
 
-void main() {
-  runApp(const MyApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final prefs = await SharedPreferences.getInstance();
+  runApp(MyApp(settings: AppSettings(prefs)));
 }
 
-class MyApp extends StatefulWidget {
-  const MyApp({super.key});
+class MyApp extends StatelessWidget {
+  const MyApp({super.key, required this.settings});
 
-  @override
-  State<MyApp> createState() => _MyAppState();
-}
+  final AppSettings settings;
 
-class _MyAppState extends State<MyApp> {
   @override
   Widget build(BuildContext context) {
-    return DynamicColorBuilder(
-      builder: (ColorScheme? lightDynamic, ColorScheme? darkDynamic) {
-        return MaterialApp(
+    return ChangeNotifierProvider.value(
+      value: settings,
+      child: Consumer<AppSettings>(
+        builder: (context, settings, _) => MaterialApp(
+          title: 'Network Chess',
           debugShowCheckedModeBanner: false,
-          theme: ThemeData(
-            useMaterial3: true,
-            brightness: Brightness.light,
-            colorScheme: lightDynamic ??
-                ColorScheme.fromSeed(
-                  seedColor: Colors.blue,
-                  brightness: Brightness.light,
-                ),
-          ),
-          darkTheme: ThemeData(
-            useMaterial3: true,
-            brightness: Brightness.dark,
-            colorScheme: darkDynamic ??
-                ColorScheme.fromSeed(
-                  seedColor: Colors.teal,
-                  brightness: Brightness.dark,
-                ),
-          ),
-          themeMode: ThemeMode.system,
-          home: const HomePage(),
-        );
-      },
+          theme: starChartTheme(StarChart.lightTokens),
+          darkTheme: starChartTheme(StarChart.darkTokens),
+          themeMode: settings.themeMode,
+          home: const SplashPage(),
+        ),
+      ),
     );
   }
 }

@@ -20,12 +20,32 @@ void main() {
       expect(decoded!.data['promo'], 'q');
     });
 
-    test('start message carries host color and version', () {
-      final msg = NetMessage.start(hostColor: 1);
+    test('start message carries host color, clock and name', () {
+      final msg = NetMessage.start(hostColor: 1, timerMin: 10, name: 'Nova');
       final decoded = NetMessage.decode(msg.encode());
       expect(decoded!.type, NetMessage.typeStart);
       expect(decoded.data['hostColor'], 1);
+      expect(decoded.data['timerMin'], 10);
+      expect(decoded.data['name'], 'Nova');
       expect(decoded.data['version'], NetMessage.protocolVersion);
+    });
+
+    test('hello carries the joiner name', () {
+      final decoded =
+          NetMessage.decode(NetMessage.hello(name: 'Vega').encode());
+      expect(decoded!.type, NetMessage.typeHello);
+      expect(decoded.data['name'], 'Vega');
+    });
+
+    test('flag and rematch round-trip', () {
+      expect(
+        NetMessage.decode(const NetMessage.flag().encode())!.type,
+        NetMessage.typeFlag,
+      );
+      expect(
+        NetMessage.decode(const NetMessage.rematch().encode())!.type,
+        NetMessage.typeRematch,
+      );
     });
 
     test('decode rejects garbage', () {

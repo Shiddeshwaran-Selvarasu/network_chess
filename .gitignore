@@ -31,6 +31,7 @@ migrate_working_dir/
 .pub-cache/
 .pub/
 /build/
+android/.kotlin
 
 # Symbolication related
 app.*.symbols
@@ -42,3 +43,12 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Design reference (do not commit)
+Network Chess.zip
+Network Chess.html
+*.dc.html
+
+# Local tooling / agent memory (keep on disk, don't commit)
+ruvector.db
+.remember/

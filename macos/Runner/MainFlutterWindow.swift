@@ -8,6 +8,9 @@ class MainFlutterWindow: NSWindow {
     self.contentViewController = flutterViewController
     self.setFrame(windowFrame, display: true)
 
+    // Minimum window size so the game layouts never collapse.
+    self.minSize = NSSize(width: 420, height: 720)
+
     RegisterGeneratedPlugins(registry: flutterViewController)
 
     super.awakeFromNib()

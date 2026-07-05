@@ -49,6 +49,7 @@ class LanGameConnection extends BufferedGameConnection {
       onDone: () => close(),
       cancelOnError: true,
     );
+    beginHeartbeat();
   }
 
   @override
